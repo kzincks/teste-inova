@@ -1,0 +1,48 @@
+@font-face {
+  font-family: 'Nunito';
+  src: url('fonts/Nunito-Variable.woff2') format('woff2');
+  font-weight: 200 1000;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --font: 'Nunito', sans-serif;
+  --f-title: 'Nunito', sans-serif;
+  --f-body: 'Nunito', sans-serif;
+  --radius-pill: 8px;
+}
+body, button, input, select, textarea, h1, h2, h3, h4, p, a, label, small,
+.leaflet-container, .leaflet-popup-content, .brand-name, .brand-name strong {
+  font-family: 'Nunito', sans-serif !important;
+  font-synthesis: none;
+}
+body { line-height: 1.65; }
+h1, h2, h3, h4 { line-height: 1.4; letter-spacing: -.015em; }
+input, select, textarea { line-height: 1.65; }
+.button, .btn, .chip, .pill, .tag, .badge, .search, .map-filter,
+.filter-button, .menu-toggle, .panel-tag { border-radius: 8px !important; }
+.png-icon { display: inline-block; object-fit: contain; flex-shrink: 0; vertical-align: middle; }
+.site-icon.png-icon { width: 34px; height: 34px; }
+.ic.png-icon { width: 30px; height: 30px; }
+.side .ic.png-icon { width: 34px; height: 34px; }
+.kpi-icon img { width: 46px; height: 46px; }
+.ribbon .png-icon { width: 36px; height: 36px; }
+.spark .png-icon { width: 46px; height: 46px; }
+.icon-close { transform: rotate(45deg); }
+.icon-back { transform: rotate(180deg); }
+.icon-moon, .icon-sun { width: 28px; height: 28px; }
+.dot .png-icon { width: 20px; height: 20px; }
+.hero h1 { font-size: clamp(36px, 4.2vw, 64px); }
+.hero .lead { max-width: 46ch; }
+.page-curtain { will-change: transform; }
+#formTitle { margin-bottom: 18px; }
+.directory-icon { width: 48px; height: 48px; margin-right: 12px; }
+.btn-orange .png-icon[src$="plus.png"] { filter: brightness(0) invert(1); }
+@media (max-width: 600px) {
+  .hero h1 { font-size: clamp(30px, 8.4vw, 44px); }
+  .brand .brand-name strong { font-size: 26px; }
+  .site-icon.png-icon { width: 30px; height: 30px; }
+}
+
+@font-face { font-family: 'Nunito'; src: url('fonts/Nunito-VariableItalic.woff2') format('woff2'); font-weight: 200 1000; font-style: italic; font-display: swap; }
+.page-curtain { display: none !important; }

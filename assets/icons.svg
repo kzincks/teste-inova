@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<symbol id="network" viewBox="0 0 32 32"><path d="m9 10 7 8 8-8M16 18v8"/><rect x="3" y="3" width="10" height="9" rx="4"/><rect x="20" y="3" width="9" height="9" rx="4"/><path d="M11 26a5 5 0 0 1 10 0"/><circle cx="16" cy="18" r="3"/></symbol>
+<symbol id="territory" viewBox="0 0 32 32"><path d="m3 12 8-4 10 4 8-4v17l-8 4-10-4-8 4V12ZM11 17v8m10-8v12"/><path d="M21 8c0 4-5 8-5 8s-5-4-5-8a5 5 0 1 1 10 0Z"/><circle cx="16" cy="8" r="1.4"/></symbol>
+<symbol id="company" viewBox="0 0 32 32"><path d="M4 28V14l9-5v7l8-5v17M21 18l7-4v14M2 28h28M7 5v5m4-7v4M8 21h1m8 0h1m7 1h1"/></symbol>
+<symbol id="research" viewBox="0 0 32 32"><path d="M11 3h10M13 3v10L5 25c-1 2 0 4 3 4h16c3 0 4-2 3-4l-8-12V3M9 20h14"/><circle cx="16" cy="24" r="1"/><path d="m25 6 3 3m-3 0 3-3M5 10v5m-2-2h4"/></symbol>
+<symbol id="access" viewBox="0 0 32 32"><path d="m16 3 11 5v8c0 7-11 13-11 13S5 23 5 16V8L16 3Z"/><path d="m11 16 4 4 7-8"/></symbol>
+<symbol id="spark" viewBox="0 0 32 32"><path d="M16 2v9m0 10v9M2 16h9m10 0h9M6 6l6 6m8 8 6 6M6 26l6-6m8-8 6-6"/><circle cx="16" cy="16" r="4"/></symbol>
+<symbol id="account" viewBox="0 0 32 32"><circle cx="16" cy="10" r="6"/><path d="M5 29v-3c0-5 5-8 11-8s11 3 11 8v3M12 26h8"/></symbol>
+<symbol id="review" viewBox="0 0 32 32"><rect x="6" y="5" width="20" height="24" rx="5"/><path d="M12 3h8v5h-8V3Zm-1 13 3 3 7-7M11 24h10"/></symbol>
+</svg>

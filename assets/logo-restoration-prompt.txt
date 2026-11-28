@@ -1,0 +1,4 @@
+Tool: image_gen (built-in), edit mode, transparent_background=true.
+Reference: the original repository logo rendered without redesign.
+Prompt: Preserve the exact original tree/brain silhouette, branching pattern, trunk, color regions and palette (blue left, green center/trunk, orange top, red right). Do not redesign, reinterpret, add text or change proportions. Clean jagged edges and remove the off-white background and white branch negative spaces to genuine alpha transparency. Keep colored parts intact. Flat colors, no shadows, glow, mockup, checkerboard or background.
+Output: logo-inova-restaurada.png, RGBA with verified transparent pixels. The image tool returned 1254 x 1254; no larger pixel dimensions are claimed. Original SVG master preserved separately.

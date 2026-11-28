@@ -1,0 +1,13 @@
+{
+  "tool": "image_gen (built-in)",
+  "images": [
+    {
+      "file": "banner-territorio.png",
+      "prompt": "Use case: ads-marketing. Create a premium editorial photographic website banner for Camaçari INOVA, a regional innovation network in Bahia Brazil. Wide panoramic 3:1 composition. An imagined, not documentary, Brazilian coastal industrial innovation landscape: elegant industrial structures, green vegetation, distant blue Atlantic coastline, warm terracotta pathways, contemporary research architecture. Authentic tropical daylight, subtle film texture, cinematic aerial perspective, refined deep petroleum green and burnt orange accents. Composition with interesting industrial architecture concentrated on right two thirds, quieter dark green vegetation at left for HTML headline overlay. Photorealistic sophisticated regional economic development campaign, no futuristic holograms, no floating interface, no text, no logos, no watermarks. High resolution."
+    },
+    {
+      "file": "banner-conexoes.png",
+      "prompt": "Use case: ads-marketing. Create a premium editorial photographic wide 3:1 banner for the company member dashboard of Camaçari INOVA in Bahia Brazil. Imagined natural candid scene of three diverse adult Brazilian engineers and entrepreneurs collaborating around a physical clean-energy prototype on a workbench in a beautiful modern workshop with tropical plants outside large windows. Subjects placed on right half, left half a softly out of focus dark petroleum green workshop wall with negative space for HTML headline. Warm late afternoon sunlight, tasteful terracotta orange accents, authentic materials, natural expressions, hands anatomically correct, documentary photography feeling, no staged handshakes, no cyberpunk, no holograms, no text, no logos, no watermarks. High resolution."
+    }
+  ]
+}

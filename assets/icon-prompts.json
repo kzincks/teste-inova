@@ -1,0 +1,30 @@
+{
+  "main": [
+    "Create one isolated PNG icon on true transparent background for a Brazilian innovation web app: a small rounded three-dimensional terracotta-orange and deep petroleum-green house/dashboard building, with two simple window cutouts. Premium soft matte clay material, restrained soft studio lighting, front three-quarter view, strong readable silhouette at 24 pixels, no ground plane, no cast shadow outside object, no white circle, no enclosing square, no text, no letters, no logo, no watermark. Center icon with 12% clear transparent padding. Single object, not a sheet.",
+    "Create one isolated PNG icon on true transparent background for a Brazilian innovation web app: a compact deep petroleum-green factory building with terracotta-orange roof and one short chimney, two cream window insets. Premium soft matte clay material, minimal geometric rounded shapes, front three-quarter view, strong silhouette readable at 24 pixels. No ground plane, no cast shadow outside object, no enclosing container, no text, no letters, no watermark. Center icon with 12% transparent padding. Single icon, not a sheet.",
+    "Create one isolated PNG icon on true transparent background for a Brazilian innovation web app: a folded ivory map with a terracotta orange location pin and a subtle deep petroleum-green route. Premium soft matte clay material, simple rounded forms, front three-quarter view, legible at 24px. No ground plane, no external shadow, no circle or square container, no text, no letters, no watermark. Center with 12% transparent padding. One icon only.",
+    "Create one isolated PNG icon on true transparent background for a Brazilian innovation web app: two interlocking rounded chain links, one terracotta orange, one deep petroleum green, expressing partnership. Premium soft matte clay material, clean minimal geometry, front three-quarter view, strong silhouette at 24 pixels. No ground plane, no external shadow, no enclosing circle or tile, no text, no letters, no watermark. Center with 12% transparent padding. Single icon only.",
+    "Create one isolated PNG icon on true transparent background for a Brazilian innovation web app: two overlapping rounded speech bubbles, a larger deep petroleum-green bubble and smaller terracotta orange bubble, with three tiny ivory dots. Premium soft matte clay material, clean minimal geometry, front three-quarter view, legible at 24 pixels. No ground plane, no external shadow, no enclosing circle or square, no text, no letters, no watermark. Center with 12% transparent padding. Single icon only.",
+    "Create one isolated PNG icon on true transparent background for a Brazilian innovation web app: a deep petroleum-green clipboard with a simple ivory checkmark and two rising terracotta-orange chart bars. Premium soft matte clay material, rounded minimal geometry, front three-quarter view, strong silhouette at 24 pixels. No ground plane, no external shadow, no surrounding tile, no text, no letters, no watermark. Center with 12% transparent padding. Single icon only.",
+    "Create one isolated PNG icon on true transparent background for a Brazilian innovation web app: a friendly abstract person bust, deep petroleum-green rounded shoulders and terracotta orange round head, minimal solid silhouette without facial features. Premium soft matte clay material, front three-quarter view, legible at 24px. No ground plane, no external shadow, no circle or square background, no text, no letters, no watermark. Center with 12% transparent padding. Single icon only.",
+    "Create one isolated PNG icon on true transparent background for a Brazilian innovation web app: a glowing-idea light bulb made of solid terracotta-orange matte clay, with a deep petroleum-green short base and three small orange rounded rays. Restrained studio lighting, minimal rounded geometry, strong readable silhouette at 24 pixels. No actual glow, no ground plane, no external shadow, no enclosing shape, no text, no letters, no watermark. Center with 12% transparent padding. One icon only."
+  ],
+  "utility": [
+    {
+      "name": "search",
+      "prompt": "Generate one isolated UI icon: a magnifying glass, green handle and orange rim. Premium minimal matte clay 3D style, matching a petroleum green #142f34 and terracotta orange #ed5d35 website. Front view, very simple bold silhouette, legible at 24px. Transparent background. No enclosing box or circle, no ground, no cast shadow, no text. Centered with 12% padding."
+    },
+    {
+      "name": "delete",
+      "prompt": "Generate one isolated UI icon: an unmistakable simple orange waste basket with a green lid. Premium minimal matte clay 3D style, matching a petroleum green #142f34 and terracotta orange #ed5d35 website. Front view, very simple bold silhouette, legible at 24px. Transparent background. No enclosing box or circle, no ground, no cast shadow, no text. Centered with 12% padding."
+    },
+    {
+      "name": "arrow",
+      "prompt": "Generate one isolated UI icon: a simple thick rounded orange right-pointing arrow. Premium minimal matte clay 3D style, matching a petroleum green #142f34 and terracotta orange #ed5d35 website. Front view, very simple bold silhouette, legible at 24px. Transparent background. No enclosing box or circle, no ground, no cast shadow, no text. Centered with 12% padding."
+    },
+    {
+      "name": "plus",
+      "prompt": "Generate one isolated UI icon: a simple thick rounded orange plus sign. Premium minimal matte clay 3D style, matching a petroleum green #142f34 and terracotta orange #ed5d35 website. Front view, very simple bold silhouette, legible at 24px. Transparent background. No enclosing box or circle, no ground, no cast shadow, no text. Centered with 12% padding."
+    }
+  ]
+}

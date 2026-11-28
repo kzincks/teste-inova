@@ -1,0 +1,18 @@
+import vm from 'node:vm';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)}};
+const ctx={window:{},localStorage:storage(),sessionStorage:storage(),crypto:globalThis.crypto,structuredClone};
+vm.runInNewContext(fs.readFileSync('demo-client.js','utf8'),ctx);
+const client=ctx.window.createInovaDemoClient();
+assert.ok((await client.auth.signInWithPassword({email:'admin@inova.test',password:'wrong'})).error);
+await client.auth.signInWithPassword({email:'empresa@inova.test',password:'Inova2026!'});
+assert.equal((await client.from('admins').select()).data,null);
+assert.ok((await client.from('companies').update({status:'approved'})).error);
+await client.from('companies').insert({owner_id:'demo-company',name:'Teste',consent:true});
+let own=(await client.from('companies').select()).data;assert.equal(own.length,1);assert.equal(own[0].status,'pending');
+await client.auth.signOut();await client.auth.signInWithPassword({email:'admin@inova.test',password:'Inova2026!'});
+await client.from('companies').update({status:'approved',review_note:'Validado'}).eq('id',own[0].id);
+assert.ok((await client.rpc('directory')).data.some(c=>c.id===own[0].id));
+assert.equal((await client.from('review_history').select()).data.length,1);
+console.log('PASS: demo login, invalid password, role isolation, submit, approve, history, public directory');

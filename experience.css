@@ -1,0 +1,21 @@
+.inova-notice { width: min(530px,calc(100% - 32px)); padding: 34px; border: 1px solid #d8e1dc; border-radius: 16px; color: #142f34; background: #f7f9f7; box-shadow: 0 28px 100px #10282c40; max-height: 88vh; overflow:auto; }
+.inova-notice::backdrop { background: #10282c88; backdrop-filter: blur(4px); }
+.inova-notice h2 { font-size: 30px; line-height:1.2; margin:12px 0; }
+.inova-notice p { line-height:1.6; }
+.notice-art { width:64px; height:64px; object-fit:contain; display:block; margin-bottom:16px; }
+.notice-close { float:right; border:0; padding:8px; background:transparent; color:#142f34; cursor:pointer; text-decoration:underline; }
+.notice-link { display:block; margin:18px 0; color:#142f34; text-decoration:underline; }
+.notice-form label, #terms-acceptance label { display:flex; align-items:flex-start; gap:12px; line-height:1.5; margin:22px 0; }
+.notice-form input, #terms-acceptance input { width:20px; height:20px; flex:none; margin-top:3px; accent-color:#ed5d35; }
+.notice-form .button,.inova-notice .button,#terms-acceptance .button { border:0; border-radius:8px; background:#142f34; color:#fff; padding:13px 20px; cursor:pointer; display:inline-block; text-decoration:none; }
+.legal-footer { display:flex; gap:18px; justify-content:center; flex-wrap:wrap; padding:24px; font-size:14px; }
+.legal-footer a { color:inherit; text-decoration:underline; }
+.terms-page { max-width:960px; margin:40px auto 70px; padding:0 24px; }
+.terms-intro { background:#142f34; color:white; border-radius:16px; padding:36px; margin:24px 0; }
+.terms-intro h1 { color:white; font-size:clamp(32px,5vw,52px); margin:12px 0; }
+.terms-page section:not(.terms-intro) { padding:24px 0; border-bottom:1px solid #d8e1dc; }
+.terms-page h2 { font-size:25px; margin:0 0 14px; }
+.terms-page p,.terms-page li { line-height:1.75; }
+.terms-page a { color:inherit; text-decoration:underline; }
+.terms-page #terms-acceptance { background:#edf1e8; border-radius:12px; padding:24px; margin-top:30px; }
+@media(max-width:600px) { .inova-notice {padding:24px;} .terms-intro {padding:24px;} }

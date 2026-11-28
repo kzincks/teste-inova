@@ -1,0 +1,35 @@
+import fs from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+import assert from 'node:assert/strict';
+const db = new PGlite();
+await db.exec(`create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key, email text); create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $$; grant usage on schema auth to authenticated,anon; grant execute on function auth.uid() to authenticated,anon;`);
+await db.exec(await fs.readFile('database/schema.sql','utf8'));
+const a='10000000-0000-0000-0000-000000000001',b='10000000-0000-0000-0000-000000000002',admin='10000000-0000-0000-0000-000000000003';
+await db.exec(`insert into auth.users values ('${a}','a@test.local'),('${b}','b@test.local'),('${admin}','admin@test.local'); insert into public.admins values ('${admin}');`);
+async function as(id){await db.exec(`reset role; set role authenticated; select set_config('request.jwt.claim.sub','${id}',false)`)}
+async function rows(sql){return (await db.query(sql)).rows}
+await as(a);
+await db.exec(`insert into public.companies(owner_id,name,category,city,description,consent) values('${a}','Empresa A','Empresa','Camaçari','Descrição suficientemente longa para teste',true)`);
+assert.equal((await rows('select * from public.companies')).length,1);
+assert.equal((await rows(`update public.companies set status='approved' returning id`)).length,0);
+await assert.rejects(()=>db.exec(`insert into public.admins values('${a}')`));
+await as(b);
+assert.equal((await rows('select * from public.companies')).length,0);
+await assert.rejects(()=>db.exec(`insert into public.companies(owner_id,name,category,city,description,status) values('${b}','Empresa B','Empresa','Salvador','Descrição suficientemente longa para teste','approved')`));
+await db.exec(`insert into public.companies(owner_id,name,category,city,description,consent) values('${b}','Empresa B','Empresa','Salvador','Descrição suficientemente longa para teste',false)`);
+await as(admin);
+assert.equal((await rows('select * from public.companies')).length,2);
+await db.exec(`update public.companies set status='approved',review_note='Cadastro verificado'`);
+assert.equal((await rows('select * from public.review_history')).length,2);
+await db.exec('reset role;set role anon');
+const directory=await rows('select * from public.directory()');
+assert.equal(directory.length,1);assert.equal(directory[0].name,'Empresa A');assert.equal('owner_id' in directory[0],false);
+await assert.rejects(()=>db.query('select * from public.companies'));
+await as(admin);
+await assert.rejects(()=>db.exec(`update public.companies set status='suspended',review_note='' where owner_id='${a}'`));
+await db.exec(`update public.companies set status='suspended',review_note='Informações precisam de revisão' where owner_id='${a}'`);
+assert.equal((await rows('select * from public.directory()')).length,0);
+assert.equal((await rows('select * from public.review_history')).length,3);
+await as(a);assert.equal((await rows('select * from public.companies'))[0].status,'suspended');assert.equal((await rows('select * from public.review_history')).length,0);
+console.log('PASS: isolamento entre empresas, bloqueio de autoaprovação, papel admin, aprovação, consentimento, histórico, parecer obrigatório, suspensão, diretório público.');
+await db.close();
