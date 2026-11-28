@@ -1,15 +1,14 @@
+(async()=>{
 /* ============================================================
    Camaçari INOVA — script.js
    - Mapa: Leaflet + OpenStreetMap (sem chave de API)
    - CEP: ViaCEP | Geocodificação: Nominatim (OpenStreetMap)
-   - Login, organizações e perfil: salvos no navegador (localStorage)
+   - Login, organizações e perfil: Supabase Auth e Postgres com RLS
    - Painel: Mapa integrado diretamente na área logada, diagnóstico
      interno, KPIs interativos e navegação sem sair do app.
    ============================================================ */
 
 /* ---------- 1) CONFIGURAÇÃO ---------- */
-const ADMIN_EMAILS = []; // quem se cadastrar com esses e-mails vira moderador
-const SHOW_DEMO = true; // false = remove as organizações de exemplo do mapa
 
 const TIPOS = {
   empresa: { nome: 'Empresa', cor: '#FF5500' },
@@ -46,10 +45,8 @@ const STATUS = {
   privada: 'Não publicada (sem autorização)',
 };
 
-/* Exemplos (demonstração) */
-const DEMO = window.INOVA_SAMPLE_ORGS || [];
 
-/* ---------- 2) "BANCO DE DADOS" (localStorage) ---------- */
+/* ---------- 2) PREFERÊNCIAS LOCAIS E BACKEND ---------- */
 const LS = {
   get(k, d) {
     try {
@@ -63,14 +60,15 @@ const LS = {
     localStorage.setItem(k, JSON.stringify(v));
   },
 };
-const DB = {
-  users: () => LS.get('inova_users', []),
-  saveUsers: (u) => LS.set('inova_users', u),
-  orgs: () => LS.get('inova_orgs', []),
-  saveOrgs: (o) => LS.set('inova_orgs', o),
-  session: () => LS.get('inova_session', null),
-  setSession: (id) => (id ? LS.set('inova_session', id) : localStorage.removeItem('inova_session')),
-};
+const DB = window.InovaBackend;
+async function remoteAction(button, action) {
+  if (button?.disabled) return;
+  if (button) button.disabled=true;
+  try { return await action(); }
+  catch(error) { toast(DB.errorMessage(error),true); }
+  finally { if(button)button.disabled=false; }
+}
+
 
 /* ---------- 3) UTILITÁRIOS ---------- */
 const $ = (s, c = document) => c.querySelector(s);
@@ -120,11 +118,6 @@ function toast(msg, isErr) {
   setTimeout(() => el.remove(), 4200);
 }
 
-async function hashPwd(p, salt) {
-  if (!(window.crypto && crypto.subtle)) return btoa(salt + p);
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + p));
-  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
-}
 
 /* ---------- 4) SESSÃO / AUTENTICAÇÃO ---------- */
 const user = () => DB.users().find((u) => u.id === DB.session()) || null;
@@ -147,6 +140,7 @@ function setTab(tab) {
   $('#tabRegister').classList.toggle('on', tab === 'register');
   $('#loginErr').textContent = '';
   $('#registerErr').textContent = '';
+  $('#r-employer').innerHTML='<option value="">Selecione a empresa</option>'+DB.orgs().filter(o=>o.approval==='approved'&&o.autoriza).map(o=>`<option value="${esc(o.id)}">${esc(o.nome)}</option>`).join('');
 }
 
 $('#registerForm').addEventListener('submit', async (e) => {
@@ -160,33 +154,16 @@ $('#registerForm').addEventListener('submit', async (e) => {
   if (!/^\S+@\S+\.\S+$/.test(email)) return (err.textContent = 'E-mail inválido.');
   if (p1.length < 8) return (err.textContent = 'A senha deve ter pelo menos 8 caracteres.');
   if (p1 !== p2) return (err.textContent = 'As senhas não conferem.');
+  if($('#r-type').value==='employee' && !$('#r-employer').value)
+    return (err.textContent='Selecione uma empresa aprovada. Se ela ainda não aparece, aguarde a aprovação do cadastro.');
   if (!$('#r-termos').checked)
     return (err.textContent = 'Leia e aceite os termos de uso antes de criar sua conta.');
-  const users = DB.users();
-  if (users.some((u) => u.email === email))
-    return (err.textContent = 'Já existe uma conta com esse e-mail.');
-  const salt = uid();
-  const u = {
-    id: uid(),
-    nome,
-    email,
-    tel: '',
-    cargo: '',
-    salt,
-    hash: await hashPwd(p1, salt),
-    admin: false,
-    criado: new Date().toISOString(),
-    terms: { version: window.INOVA_TERMS_VERSION, acceptedAt: new Date().toISOString() },
-  };
-  users.push(u);
-  DB.saveUsers(users);
-  DB.setSession(u.id);
-
-  // Migra diagnóstico de convidado se houver
-  const guestDiag = LS.get('inova_diag_guest', null);
-  if (guestDiag) {
-    LS.set('inova_diag_' + u.id, guestDiag);
-  }
+  const button=e.target.querySelector('[type=submit]');
+  if(button.disabled)return; button.disabled=true;
+  try {
+    await DB.register({nome,email,password:p1,account_type:$('#r-type').value,employer_id:$('#r-employer').value||null,terms:{version:window.INOVA_TERMS_VERSION,acceptedAt:new Date().toISOString()}});
+  } catch(error) { err.textContent=DB.errorMessage(error); return; }
+  finally {button.disabled=false;}
 
   e.target.reset();
   finishAuth(`Conta criada! Bem-vindo(a), ${nome.split(' ')[0]}.`);
@@ -197,16 +174,10 @@ $('#loginForm').addEventListener('submit', async (e) => {
   const email = $('#l-email').value.trim().toLowerCase(),
     pass = $('#l-pass').value,
     err = $('#loginErr');
-  const u = DB.users().find((x) => x.email === email);
-  if (!u || u.hash !== (await hashPwd(pass, u.salt)))
-    return (err.textContent = 'E-mail ou senha incorretos.');
-  DB.setSession(u.id);
-
-  // Migra diagnóstico de convidado se houver e o usuário ainda não tiver
-  const guestDiag = LS.get('inova_diag_guest', null);
-  if (guestDiag && !LS.get('inova_diag_' + u.id, null)) {
-    LS.set('inova_diag_' + u.id, guestDiag);
-  }
+  const button=e.target.querySelector('[type=submit]');
+  if(button.disabled)return; button.disabled=true;
+  try {await DB.login(email,pass);}catch(error){err.textContent=DB.errorMessage(error);return;}finally{button.disabled=false;}
+  const u=user();
 
   e.target.reset();
   finishAuth(`Olá, ${u.nome.split(' ')[0]}!`);
@@ -220,9 +191,9 @@ function finishAuth(msg) {
   afterLogin = null;
   fn ? fn() : goApp('dashboard');
 }
-function logout() {
+async function logout() {
   activeChatId = null;
-  DB.setSession(null);
+  await DB.logout();
   renderAuthUI();
   location.hash = '#inicio';
   route();
@@ -292,6 +263,7 @@ function showSite() {
 
 function showApp(view) {
   const u = user();
+  if(view==='nova' && u.account_type!=='company') {toast('O cadastro de organizações é exclusivo para contas de empresa.',true);return goApp('perfil');}
   $('#login-shell').hidden = true;
   $('#site').hidden = true;
   $('#app').hidden = false;
@@ -352,9 +324,10 @@ function renderAuthUI() {
   if (u) {
     $('#sideAvatar').textContent = initials(u.nome);
     $('#sideName').textContent = u.nome;
-    $('#sideRole').textContent = isAdmin(u) ? 'Moderador' : 'Conta';
-    const pend = 0;
+    $('#sideRole').textContent = isAdmin(u) ? 'Administrador' : ({person:'Pessoa física',company:'Empresa',employee:'Funcionário'}[u.account_type]||'Conta');
+    const pend = DB.orgs().filter(o=>o.approval==='pending').length;
     $('#modCount').textContent = pend || '';
+    $$('[data-action="new-org"],#side [data-view="nova"],#side [data-view="minhas"]').forEach(el=>el.hidden=u.account_type!=='company');
   }
 }
 
@@ -466,7 +439,6 @@ $$('dialog').forEach((d) =>
 
 /* ---------- 8) ORGANIZAÇÕES: dados ---------- */
 const publicOrgs = () => [
-  ...(SHOW_DEMO ? DEMO : []),
   ...DB.orgs().filter((o) => o.status === 'aprovada' && o.autoriza),
 ];
 const myOrgs = () => DB.orgs().filter((o) => o.ownerId === DB.session());
@@ -660,11 +632,11 @@ function openOrg(id) {
   );
 }
 function showOrg(id) {
-  const o = [...DEMO, ...DB.orgs()].find((x) => x.id === id);
+  const o = DB.orgs().find((x) => x.id === id);
   if (!o) return toast('Organização não encontrada.', true);
   const own = o.ownerId === user()?.id || isAdmin(user());
-  const publicProfile = o.demo || (o.autoriza && o.status === 'aprovada');
-  if (!own && !publicProfile) return toast('Este perfil não está disponível.', true);
+  const publicProfile = o.autoriza && o.status === 'aprovada';
+  if (!own && !publicProfile && !isAdmin(user())) return toast('Este perfil não está disponível.', true);
   const type = TIPOS[o.tipo] || TIPOS.outro;
   const chips = (value) =>
     tags(value).length
@@ -702,7 +674,7 @@ function showOrg(id) {
       ${o.email ? `<a class="detail-contact" href="mailto:${esc(o.email)}"><span>E-mail de contato<strong>${esc(o.email)}</strong></span></a>` : '<p class="detail-empty">E-mail ainda não informado.</p>'}
       ${isUrl(o.site) ? `<a class="detail-contact" href="${esc(o.site)}" target="_blank" rel="noopener">${ic('globe')}<span>Site institucional<strong>Abrir site da organização</strong></span></a>` : ''}
       ${own ? `<div class="profile-completeness"><b>Informações do perfil</b><strong>${completeness}% preenchido</strong><progress max="100" value="${completeness}" aria-label="Preenchimento do perfil"></progress><p>${filled} de 8 informações de apresentação preenchidas.</p></div><button type="button" class="btn btn-orange" id="detailEdit">${ic('edit-3')} Editar organização</button>` : '<button type="button" class="btn btn-orange" id="detailConnections">Explorar conexões</button>'}
-      <p class="detail-caption">${o.demo ? 'Perfil fictício de demonstração.' : publicProfile ? 'Publicação autorizada pela organização.' : 'Somente você e a gestão podem acessar este perfil.'}</p>
+      <p class="detail-caption">${publicProfile ? 'Publicação autorizada pela organização.' : 'Perfil aguardando aprovação ou sem autorização de publicação.'}</p>
     </aside></div>`;
   $('#detailEdit')?.addEventListener('click', async () => {
     await window.closeInovaDialog($('#orgDlg'));
@@ -886,10 +858,6 @@ function initForm() {
 }
 
 async function geocode(d) {
-  if (user()?.demo) {
-    const [lat, lng] = CIDADES[d.cidade] || CIDADES['Camaçari'];
-    return { lat, lng, approximate: true };
-  }
   try {
     const q = `${d.rua}, ${d.numero}, ${d.bairro}, ${d.cidade}, Bahia, Brasil`;
     const r = await fetch(
@@ -930,6 +898,7 @@ form.addEventListener('submit', async (e) => {
     email: getVal('email').trim(),
     autoriza: getVal('autoriza') === 'sim',
   };
+  try {
   const geo = await geocode(d);
   const orgs = DB.orgs(),
     now = new Date().toISOString();
@@ -948,17 +917,18 @@ form.addEventListener('submit', async (e) => {
       atualizado: now,
     });
   }
-  DB.saveOrgs(orgs);
+  await DB.saveOrg(editingId?orgs.find(o=>o.id===editingId):orgs.at(-1));
   btn.disabled = false;
   btn.textContent = old;
   toast(
     d.autoriza
-      ? 'Organização salva e publicada no mapa.'
+      ? 'Organização salva. A publicação depende da aprovação do administrador.'
       : 'Organização salva no seu painel privado.',
   );
   editingId = null;
   refreshAllMaps();
   goApp('minhas');
+  } catch(error){toast(DB.errorMessage(error),true);} finally {btn.disabled=false;btn.textContent=old;}
 });
 
 /* ---------- 12) PAINEL / DASHBOARD APRIMORADO ---------- */
@@ -974,7 +944,7 @@ function orgRow(o, mode) {
       `<button type="button" class="del" data-do="del" data-id="${o.id}"><i data-lucide="trash-2" class="ic"></i><span>Excluir</span></button>`,
     );
   }
-  if (false && mode === 'mod') {
+  if (mode === 'mod') {
     if (o.status !== 'aprovada' && o.autoriza) {
       acts.push(
         `<button type="button" class="ok" data-do="aprovar" data-id="${o.id}"><i data-lucide="check" class="ic"></i><span>Aprovar</span></button>`,
@@ -1003,7 +973,7 @@ function orgRow(o, mode) {
 }
 
 /* ---------- Conexões e solicitações de contato ---------- */
-const connections = () => LS.get('inova_connections', []);
+const connections = () => structuredClone(DB.state.connections);
 function renderMatches() {
   const mine = myOrgs(),
     me = DB.session();
@@ -1073,7 +1043,7 @@ function renderMatches() {
   }
   $('#connectionSearch').addEventListener('input', draw);
   $('#connectionFilter').addEventListener('change', draw);
-  $('#connectionCards').addEventListener('click', (event) => {
+  $('#connectionCards').addEventListener('click', async (event) => {
     const button = event.target.closest('button');
     if (!button) return;
     if (button.dataset.profile) return showOrg(button.dataset.profile);
@@ -1094,16 +1064,11 @@ function renderMatches() {
         )
       )
         return;
-      list.push({
-        id: uid(),
-        from: me,
-        target: target.id,
-        created: new Date().toISOString(),
-        status: 'pendente',
+      await remoteAction(button,async()=>{
+        await DB.connect(target.id);
+        toast('Solicitação enviada. Acompanhe em Mensagens.');
+        renderMatches();
       });
-      LS.set('inova_connections', list);
-      toast('Solicitação enviada. Acompanhe a resposta em Mensagens.');
-      renderMatches();
     }
   });
   draw();
@@ -1136,21 +1101,12 @@ function renderMessages() {
     : '<div class="empty-box">Você ainda não tem solicitações. Encontre uma conexão na Central de conexões.</div>';
 
   el.querySelectorAll('[data-connection-action]').forEach((btn) =>
-    btn.addEventListener('click', () => {
-      const next = connections().map((c) =>
-        c.id === btn.dataset.id
-          ? { ...c, status: btn.dataset.connectionAction === 'aceitar' ? 'aceita' : 'recusada' }
-          : c,
-      );
-      LS.set('inova_connections', next);
-      if (btn.dataset.connectionAction === 'aceitar') activeChatId = btn.dataset.id;
+    btn.addEventListener('click', () => remoteAction(btn,async()=>{
+      await DB.answerConnection(btn.dataset.id,btn.dataset.connectionAction==='aceitar'?'aceita':'recusada');
+      if(btn.dataset.connectionAction==='aceitar')activeChatId=btn.dataset.id;
       renderMessages();
-      toast(
-        btn.dataset.connectionAction === 'aceitar'
-          ? 'Conexão aceita. O chat está disponível.'
-          : 'Solicitação recusada.',
-      );
-    }),
+      toast('Solicitação atualizada.');
+    })),
   );
   el.querySelectorAll('[data-open-chat]').forEach((btn) =>
     btn.addEventListener('click', () => {
@@ -1172,21 +1128,13 @@ function renderMessages() {
   const peerName = incoming ? sender.nome : target.nome;
   const messages = active.messages || [];
   panel.innerHTML = `<div class="chat-header"><div class="panel-tag">Chat da conexão</div><h3>${esc(peerName || 'Participante')}</h3></div><div class="chat-feed" id="chatFeed">${messages.length ? messages.map((m) => `<div class="chat-message ${m.sender === me ? 'mine' : ''}"><p>${esc(m.text)}</p><small>${fmtDate(m.created)} · ${m.sender === me ? 'Você' : esc(peerName || 'Participante')}</small></div>`).join('') : '<div class="chat-placeholder">Inicie a conversa com uma mensagem.</div>'}</div><form id="chatForm" class="chat-compose"><textarea name="message" maxlength="2000" rows="2" placeholder="Escreva sua mensagem…" required></textarea><button class="btn btn-orange" type="submit">Enviar</button></form>`;
-  $('#chatForm').addEventListener('submit', (e) => {
+  $('#chatForm').addEventListener('submit',async(e)=>{
     e.preventDefault();
-    const input = e.currentTarget.elements.message,
-      text = input.value.trim();
-    if (!text) return;
-    const current = connections();
-    const index = current.findIndex((c) => c.id === active.id);
-    if (index < 0) return;
-    current[index].messages = [
-      ...(current[index].messages || []),
-      { id: uid(), sender: me, text, created: new Date().toISOString() },
-    ];
-    LS.set('inova_connections', current);
-    renderMessages();
-    $('#chatFeed').scrollTop = $('#chatFeed').scrollHeight;
+    const input=e.currentTarget.elements.message,text=input.value.trim();
+    if(!text)return;
+    await remoteAction(e.currentTarget.querySelector('button'),async()=>{
+      await DB.sendMessage(active.id,text);renderMessages();
+    });
   });
   $('#chatFeed').scrollTop = $('#chatFeed').scrollHeight;
 }
@@ -1202,7 +1150,7 @@ function renderDashboard() {
     `Veja as conexões ativas no território e gerencie suas iniciativas de inovação em Camaçari.`;
 
   const c = (s) => mine.filter((o) => o.status === s).length;
-  const dg = LS.get('inova_diag_' + u.id, null);
+  const dg = DB.state.diagnostic;
   const diagLabel = dg ? `${dg.pct}% · ${dg.nivel}` : 'Pendente';
 
   const kpiCards = [
@@ -1324,7 +1272,7 @@ function renderMod() {
   renderAuthUI();
 }
 
-$('#app').addEventListener('click', (e) => {
+$('#app').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-do]');
   if (!b) return;
   const id = b.dataset.id,
@@ -1337,6 +1285,7 @@ $('#app').addEventListener('click', (e) => {
   if (!o) return;
   if (b.dataset.do !== 'ver' && o.ownerId !== DB.session() && !isAdmin(user()))
     return toast('Acesso não permitido.', true);
+  try {
   switch (b.dataset.do) {
     case 'ver':
       showOrg(id);
@@ -1347,7 +1296,7 @@ $('#app').addEventListener('click', (e) => {
       break;
     case 'del':
       if (!confirm(`Excluir "${o.nome}"? Esta ação não pode ser desfeita.`)) return;
-      DB.saveOrgs(orgs.filter((x) => x.id !== id));
+      await DB.deleteOrg(id);
       toast('Organização excluída.');
       refreshAllMaps();
       refresh();
@@ -1355,7 +1304,7 @@ $('#app').addEventListener('click', (e) => {
     case 'aprovar':
       o.status = 'aprovada';
       o.motivo = '';
-      DB.saveOrgs(orgs);
+      await DB.reviewOrg(id,'approved');
       toast('Organização aprovada e publicada no mapa.');
       refreshAllMaps();
       refresh();
@@ -1365,13 +1314,14 @@ $('#app').addEventListener('click', (e) => {
       if (m === null) return;
       o.status = 'rejeitada';
       o.motivo = m.trim();
-      DB.saveOrgs(orgs);
+      await DB.reviewOrg(id,'rejected',m.trim());
       toast('Organização rejeitada.');
       refreshAllMaps();
       refresh();
       break;
     }
   }
+  }catch(error){toast(DB.errorMessage(error),true);}
 });
 
 /* ---------- 13) PERFIL ---------- */
@@ -1383,32 +1333,18 @@ function renderProfile() {
   $('#p-cargo').value = u.cargo || '';
   ['pw-old', 'pw-new', 'pw-new2'].forEach((i) => ($('#' + i).value = ''));
 }
-$('#profForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const nome = $('#p-nome').value.trim();
-  if (nome.length < 3) return toast('Informe seu nome completo.', true);
-  const users = DB.users(),
-    u = users.find((x) => x.id === DB.session());
-  Object.assign(u, { nome, tel: $('#p-tel').value.trim(), cargo: $('#p-cargo').value.trim() });
-  DB.saveUsers(users);
-  renderAuthUI();
-  toast('Perfil atualizado com sucesso.');
+$('#profForm').addEventListener('submit',e=>{
+  e.preventDefault();const nome=$('#p-nome').value.trim();
+  if(nome.length<3)return toast('Informe seu nome completo.',true);
+  remoteAction(e.target.querySelector('button'),async()=>{
+    await DB.saveProfile({...user(),nome,tel:$('#p-tel').value.trim(),cargo:$('#p-cargo').value.trim()});renderAuthUI();toast('Perfil atualizado.');
+  });
 });
-$('#pwdForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const users = DB.users(),
-    u = users.find((x) => x.id === DB.session());
-  const o = $('#pw-old').value,
-    n = $('#pw-new').value,
-    n2 = $('#pw-new2').value;
-  if (u.hash !== (await hashPwd(o, u.salt))) return toast('Senha atual incorreta.', true);
-  if (n.length < 8) return toast('A nova senha deve ter pelo menos 8 caracteres.', true);
-  if (n !== n2) return toast('As senhas novas não conferem.', true);
-  u.salt = uid();
-  u.hash = await hashPwd(n, u.salt);
-  DB.saveUsers(users);
-  e.target.reset();
-  toast('Senha atualizada com sucesso.');
+$('#pwdForm').addEventListener('submit',e=>{
+  e.preventDefault();const n=$('#pw-new').value;
+  if(n.length<8)return toast('Use pelo menos 8 caracteres.',true);
+  if(n!==$('#pw-new2').value)return toast('As senhas não conferem.',true);
+  remoteAction(e.target.querySelector('button'),async()=>{await DB.changePassword($('#pw-old').value,n);e.target.reset();toast('Senha atualizada.');});
 });
 function exportData() {
   const u = user();
@@ -1419,7 +1355,7 @@ function exportData() {
         {
           usuario: safe,
           organizacoes: myOrgs(),
-          diagnostico: LS.get('inova_diag_' + u.id, null),
+          diagnostico: DB.state.diagnostic,
           conexoes: connections().filter(
             (c) => c.from === u.id || myOrgs().some((o) => o.id === c.target),
           ),
@@ -1437,24 +1373,9 @@ function exportData() {
   URL.revokeObjectURL(a.href);
   toast('Arquivo de dados baixado.');
 }
-function deleteAccount() {
-  if (
-    !confirm(
-      'Excluir sua conta e todas as organizações cadastradas por ela? Esta ação não pode ser desfeita.',
-    )
-  )
-    return;
-  const id = DB.session();
-  const ownedIds = new Set(myOrgs().map((o) => o.id));
-  LS.set(
-    'inova_connections',
-    connections().filter((c) => c.from !== id && !ownedIds.has(c.target)),
-  );
-  DB.saveOrgs(DB.orgs().filter((o) => o.ownerId !== id));
-  DB.saveUsers(DB.users().filter((u) => u.id !== id));
-  localStorage.removeItem('inova_diag_' + id);
-  logout();
-  toast('Conta excluída.');
+async function deleteAccount() {
+ if(!confirm('Excluir sua conta, organizações e conversas? Esta ação não pode ser desfeita.'))return;
+ await remoteAction(null,async()=>{await DB.deleteAccount();renderAuthUI();location.hash='#inicio';route();toast('Conta excluída.');});
 }
 
 /* ---------- 14) QUESTIONÁRIO DE DIAGNÓSTICO (CONTROLADOR UNIVERSAL) ---------- */
@@ -1657,7 +1578,7 @@ function createQuizController({
     renderPergunta();
   }
 
-  function mostrarResultado() {
+  async function mostrarResultado() {
     const dim = {},
       cnt = {};
     PERGUNTAS.forEach((p, idx) => {
@@ -1678,10 +1599,10 @@ function createQuizController({
     const actionBtns = isApp
       ? `<button class="btn btn-lime" type="button" data-action="app" data-view="mapa">Buscar parceiros no mapa</button>
          <button class="btn btn-ghost-dark" type="button" data-action="app" data-view="nova">Cadastrar organização</button>
-         <button class="btn btn-ghost-dark" id="${againBtnId}" type="button">Refazer teste</button>`
+         <button class="btn btn-ghost-dark" id="${againBtnId}" type="button">Refazer diagnóstico</button>`
       : `<a class="btn btn-lime" href="#mapa">Buscar parceiros no mapa</a>
          <button class="btn btn-ghost" type="button" data-action="new-org">Cadastrar organização</button>
-         <button class="btn btn-ghost" id="${againBtnId}" type="button">Refazer teste</button>`;
+         <button class="btn btn-ghost" id="${againBtnId}" type="button">Refazer diagnóstico</button>`;
 
     resultBox.innerHTML = `
       <div class="score-ring" id="${ringId}"><span>${pct}%</span></div>
@@ -1710,8 +1631,8 @@ function createQuizController({
 
     const u = user();
     const saveKey = 'inova_diag_' + (u ? u.id : 'guest');
-    LS.set(saveKey, { pct, nivel: nivel.nome, data: new Date().toISOString(), menor, dim });
-    toast('Diagnóstico de inovação calculado e salvo!');
+    const result={pct,nivel:nivel.nome,data:new Date().toISOString(),menor,dim};
+    if(u) {try{await DB.saveDiagnostic(result);toast('Diagnóstico salvo na sua conta.');}catch(error){toast(DB.errorMessage(error),true);}} else {LS.set(saveKey,result);toast('Diagnóstico calculado. Entre para salvar na conta.');}
   }
 
   renderPergunta();
@@ -1734,7 +1655,7 @@ const publicQuizCtrl = createQuizController({
 let appQuizCtrl = null;
 function renderAppDiag() {
   const u = user();
-  const dg = LS.get('inova_diag_' + u.id, null);
+  const dg = DB.state.diagnostic;
 
   if (!appQuizCtrl) {
     appQuizCtrl = createQuizController({
@@ -1844,115 +1765,18 @@ initSidebarCollapse();
 
 publicMapCtrl = null;
 
-DB.saveOrgs(
-  DB.orgs().map((o) =>
-    o.status === 'analise' ? { ...o, status: o.autoriza ? 'aprovada' : 'privada' } : o,
-  ),
-);
-renderAuthUI();
-route();
-refreshIcons();
-/* Local test accounts, explicitly separate from production authentication. */
-async function enterCompanyDemo(role) {
-  const records = [
-    { id: 'demo-company', email: 'empresa@inova.test', nome: 'Empresa Demo', admin: false },
-    { id: 'demo-partner', email: 'parceiro@inova.test', nome: 'Parceiro Demo', admin: false },
-    { id: 'demo-manager', email: 'admin@inova.test', nome: 'Gestor Demo', admin: true },
-  ];
-  const users = DB.users();
-  for (const record of records) {
-    if (!users.some((u) => u.id === record.id)) {
-      const salt = uid();
-      users.push({
-        ...record,
-        demo: true,
-        salt,
-        hash: await hashPwd('Inova2026!', salt),
-        criado: new Date().toISOString(),
-      });
-    }
-  }
-  DB.saveUsers(users);
-  const orgs = DB.orgs(),
-    now = new Date().toISOString();
-  if (!orgs.some((o) => o.ownerId === 'demo-company')) {
-    const previous = LS.get('inova_demo_v1', {}).companies?.find(
-      (o) => o.owner_id === 'demo-company',
-    );
-    orgs.push({
-      id: 'demo-own-org',
-      ownerId: 'demo-company',
-      nome: previous?.name || 'Sua empresa · demonstração',
-      tipo: 'empresa',
-      cidade: 'Camaçari',
-      lat: -12.6996,
-      lng: -38.3263,
-      desc:
-        previous?.description ||
-        'Organização fictícia para experimentar o painel completo, editar o cadastro e encontrar parceiros.',
-      comp: 'Tecnologia, pesquisa',
-      rec: 'Equipe técnica',
-      dem: 'Automação',
-      areas: ['Camaçari'],
-      autoriza: true,
-      status: 'aprovada',
-      criado: now,
-      atualizado: now,
-      rua: 'Rua de demonstração',
-      numero: '100',
-      bairro: 'Centro',
-      cep: '42800-000',
-      email: 'empresa@inova.test',
-      site: '',
-    });
-  }
-  if (!orgs.some((o) => o.id === 'demo-partner-org'))
-    orgs.push({
-      id: 'demo-partner-org',
-      ownerId: 'demo-partner',
-      nome: 'Parceiro tecnológico · demonstração',
-      tipo: 'startup',
-      cidade: 'Camaçari',
-      lat: -12.69,
-      lng: -38.32,
-      desc: 'Organização fictícia que oferece automação e busca parceiros de tecnologia para projetos de pesquisa.',
-      comp: 'Automação, engenharia',
-      rec: 'Automação, laboratório',
-      dem: 'Tecnologia',
-      areas: ['Camaçari'],
-      autoriza: true,
-      status: 'aprovada',
-      criado: now,
-      atualizado: now,
-      rua: 'Rua Exemplo',
-      numero: '20',
-      bairro: 'Centro',
-      cep: '42800-000',
-      email: 'parceiro@inova.test',
-      site: '',
-    });
-  DB.saveOrgs(orgs);
-  DB.setSession(
-    role === 'admin' ? 'demo-manager' : role === 'parceiro' ? 'demo-partner' : 'demo-company',
-  );
-  if ($('#authDlg').open) window.closeInovaDialog($('#authDlg'));
-  renderAuthUI();
-  goApp(role === 'admin' ? 'moderacao' : 'dashboard');
-  toast('Conta de demonstração aberta. Dados salvos somente neste navegador.');
-}
-document.querySelectorAll('[data-demo-role]').forEach((button) =>
-  button.addEventListener('click', async () => {
-    button.disabled = true;
-    try {
-      await enterCompanyDemo(button.dataset.demoRole);
-    } catch (error) {
-      console.error(error.stack || error);
-      toast(
-        'Não foi possível abrir o teste. Verifique se o armazenamento do navegador está disponível.',
-        true,
-      );
-    } finally {
-      button.disabled = false;
-    }
-  }),
-);
+document.addEventListener('inova:data',()=>{
+  refreshAllMaps();
+  const view=$$('.main > section[data-view]').find(s=>!s.hidden)?.dataset.view;
+  if(view==='mensagens'){
+    const draft=$('#chatForm textarea')?.value||'';
+    renderMessages();if($('#chatForm textarea'))$('#chatForm textarea').value=draft;
+  }else if(view==='moderacao')renderMod();
+  else if(view==='minhas')renderMine();
+});
+document.addEventListener('inova:error',e=>toast(e.detail,true));
+document.addEventListener('inova:signedout',()=>{renderAuthUI();location.hash='#inicio';route();});
+$('#r-type').addEventListener('change',()=>{$('#r-employer-field').hidden=$('#r-type').value!=='employee';});
+try{await DB.init();renderAuthUI();route();refreshIcons();}catch(error){toast('Não foi possível carregar a conta: '+DB.errorMessage(error),true);renderAuthUI();route();}
+
+})();

@@ -113,7 +113,7 @@
       location.assign(destination);
     };
     const root =
-      document.querySelector('#app:not([hidden])') ||
+      document.querySelector('#app:not([hidden]) > .main') ||
       document.querySelector('main') ||
       document.querySelector('#login-shell');
     if (!window.gsap || reduce.matches || !root) return navigate();

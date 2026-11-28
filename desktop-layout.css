@@ -1,0 +1,24 @@
+/* The desktop sidebar belongs to the viewport, not the document scroll. */
+@media (min-width: 881px) {
+  #app { --sidebar-width:260px; display:block; padding-left:var(--sidebar-width); min-height:100dvh; transition:padding-left .3s ease; }
+  #app.side-collapsed { --sidebar-width:78px; }
+  #app > .side { position:fixed; inset:0 auto 0 0; width:var(--sidebar-width); height:100dvh; max-height:100dvh; box-sizing:border-box; overflow:hidden; display:flex; flex-direction:column; transform:none; transition:width .3s ease,padding .3s ease; }
+  #app > .side .side-head { flex:0 0 auto; }
+  #app > .side nav { flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin; align-content:start; margin-bottom:16px; }
+  #app > .side .side-user { flex:0 0 auto; margin-top:0; }
+  #app > .main { min-width:0; width:100%; margin-left:0; }
+  #app.side-collapsed .side-head { justify-content:center; padding-inline:0; }
+  #app.side-collapsed .side-head .brand { display:none; }
+  #app.side-collapsed .side-user { flex-direction:column; gap:10px; padding-inline:0; }
+  body:has(#app:not([hidden])) > .site-footer { margin-left:260px; transition:margin-left .3s ease; }
+  body:has(#app.side-collapsed:not([hidden])) > .site-footer { margin-left:78px; }
+}
+@media (max-width:880px) {
+  #app,#app.side-collapsed { padding-left:0; }
+  body:has(#app:not([hidden])) > .site-footer,
+  body:has(#app.side-collapsed:not([hidden])) > .site-footer { margin-left:0; }
+  #app > .side { height:100dvh; max-height:100dvh; overscroll-behavior:contain; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #app,#app>.side,body:has(#app:not([hidden]))>.site-footer { transition:none; }
+}

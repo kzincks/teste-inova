@@ -1,0 +1,9 @@
+.git
+.tools
+node_modules
+dist
+tests
+database
+demo-client.js
+sample-data.js
+EXPLICACAO_DO_SITE.txt

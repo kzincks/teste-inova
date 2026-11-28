@@ -17,15 +17,16 @@
     />
     <link rel="icon" href="assets/logo-inova-restaurada.png" type="image/svg+xml" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <link rel="stylesheet" href="company.css?v=20261127-profile5" />
+    <link rel="stylesheet" href="company.css?v=20261128-live1" />
 
-    <link rel="stylesheet" href="visual-update.css?v=20261127-profile5" />
-    <script src="icons.js?v=20261127-profile5"></script>
-    <link rel="stylesheet" href="carousel.css?v=20261127-profile5" />
-    <link rel="stylesheet" href="experience.css?v=20261127-profile5" />
-    <script src="experience.js?v=20261127-profile5"></script>
-    <link rel="stylesheet" href="refinements.css?v=20261127-profile5" />
-  </head>
+    <link rel="stylesheet" href="visual-update.css?v=20261128-live1" />
+    <script src="icons.js?v=20261128-live1"></script>
+    <link rel="stylesheet" href="carousel.css?v=20261128-live1" />
+    <link rel="stylesheet" href="experience.css?v=20261128-live1" />
+    <script src="experience.js?v=20261128-live1"></script>
+    <link rel="stylesheet" href="refinements.css?v=20261128-live1" />
+  <link rel="stylesheet" href="desktop-layout.css?v=20261128-live1">
+</head>
   <body class="company-page" data-page="admin">
     <div class="page-curtain" aria-hidden="true">
       <img src="assets/logo-inova-restaurada.png" alt="" />
@@ -266,24 +267,12 @@
       <div class="login-content">
         <p class="portal-kicker">TODAS AS FERRAMENTAS, SEM ESPERA</p>
         <h2>Entre e faça parte.</h2>
-        <p>Cadastre sua organização e comece a explorar. A análise prévia está desativada.</p>
+        <p>Cadastre sua organização e comece a explorar. Empresas são publicadas após aprovação da administração.</p>
         <div class="quick">
           <button class="btn btn-orange" data-action="login">Entrar na minha conta</button
           ><button class="btn btn-ghost-dark" data-action="register">Criar conta</button>
         </div>
-        <div class="test-entry">
-          <p>Teste local · use apenas dados fictícios.</p>
-          <div class="quick">
-            <button class="btn btn-navy" data-demo-role="empresa">Testar como empresa</button
-            ><button class="btn btn-ghost-dark" data-demo-role="parceiro">
-              Testar como parceiro</button
-            ><button class="btn btn-ghost-dark" data-demo-role="admin">Testar administração</button>
-          </div>
-          <small
-            >Os dados de demonstração ficam neste navegador. Empresa: empresa@inova.test · senha:
-            Inova2026!</small
-          >
-        </div>
+
       </div>
     </section>
     <a class="skip" href="#sobre">Pular para o conteúdo</a>
@@ -721,9 +710,7 @@
             </div>
           </div>
 
-          <div class="portal-notice">
-            Ambiente local de teste · funções restauradas · sem análise obrigatória.
-          </div>
+
           <div class="kpis" id="kpis"></div>
 
           <!-- MAPA VISÍVEL DIRETAMENTE NO PAINEL DO USUÁRIO -->
@@ -864,8 +851,7 @@
               demandas do ecossistema, promovendo conexões e oportunidades de colaboração.
             </p>
             <p class="note-box">
-              <strong>Nota:</strong> os dados autorizados serão publicados imediatamente no mapa. A
-              análise prévia está desativada.
+              <strong>Nota:</strong> os dados autorizados serão publicados após aprovação da administração.
             </p>
           </div>
 
@@ -1149,7 +1135,7 @@
 
         <!-- MODERAÇÃO -->
         <section data-view="moderacao" hidden>
-          <p class="muted">Gestão das organizações. A etapa de análise prévia está desativada.</p>
+          <p class="muted">Revise os cadastros e aprove as empresas que podem participar da rede.</p>
           <div class="rows" id="modList" hidden></div>
           <h2 class="h2">Todas as organizações cadastradas</h2>
           <div class="rows" id="allOrgs"></div>
@@ -1264,6 +1250,8 @@
       </form>
 
       <form id="registerForm" novalidate hidden>
+        <div class="field"><label for="r-type">Como você quer participar?</label><select id="r-type"><option value="person">Pessoa física</option><option value="company">Representante de empresa</option><option value="employee">Funcionário de empresa cadastrada</option></select></div>
+        <div class="field" id="r-employer-field" hidden><label for="r-employer">Empresa onde trabalha</label><select id="r-employer"><option value="">Selecione uma empresa aprovada</option></select><small>O vínculo não concede permissão para editar os dados da empresa.</small></div>
         <div class="field">
           <label for="r-nome">Nome completo</label
           ><input id="r-nome" type="text" autocomplete="name" maxlength="100" />
@@ -1353,10 +1341,11 @@
     <script src="config.js"></script>
     <script src="assets/gsap.min.js"></script>
     <script src="assets/ScrollTrigger.min.js"></script>
-    <script src="motion.js?v=20261127-profile5"></script>
-    <script src="sample-data.js"></script>
-    <script src="company.js?v=20261127-profile5"></script>
-    <script src="carousel.js?v=20261127-profile5"></script>
+    <script src="motion.js?v=20261128-live1"></script>
+    <script src="assets/supabase.js?v=2.119.2"></script>
+    <script src="backend.js?v=20261128-live1"></script>
+    <script src="company.js?v=20261128-live1"></script>
+    <script src="carousel.js?v=20261128-live1"></script>
 
     <footer class="site-footer">
       <div class="footer-grid">
@@ -1387,8 +1376,10 @@
       </div>
       <div class="footer-bottom">
         <span>Camaçari · Bahia · Conexões locais, possibilidades reais.</span
-        ><span>Ambiente de demonstração · 2026</span>
+        ><span>Camaçari INOVA · 2026</span>
       </div>
     </footer>
   </body>
 </html>
+
+

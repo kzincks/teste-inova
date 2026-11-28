@@ -3,11 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "node tools/build.mjs",
+    "test:live": "node --use-system-ca tests/live-integration.mjs",
     "test": "node tests/database.mjs",
     "test:ui": "node tests/navigation.mjs && node tests/icons.mjs",
-    "check": "node --check script.js && node --check company.js && node --check motion.js && node --check icons.js && node --check carousel.js"
+    "check": "node --check script.js && node --check company.js && node --check backend.js && node --check experience.js && node --check motion.js && node --check icons.js && node --check carousel.js"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.119.2"
   }
 }
